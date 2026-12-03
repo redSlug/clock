@@ -38,12 +38,6 @@ npm run screenshot -- <url> <out.png> # headless Chrome screenshot, see the scri
 npx wrangler types                    # after changing wrangler.jsonc or .dev.vars; commit worker-configuration.d.ts
 ```
 
-## Status (2026-11-03)
-
-- Live and working: faces API, editor with syntax highlighting, pause/delete, rotation, redirect to the public URL, and Recurse sign-in (a real person has signed in on https://clock.recurse.com).
-- Auto deploy works. A push to `main` runs CI (type-check and test), then deploys through GitHub Actions with the `CLOUDFLARE_API_TOKEN` repo secret. Confirmed 2026-11-03. See [docs/deploying.md](docs/deploying.md).
-- What is left is in [docs/todo.md](docs/todo.md).
-
 ## Gotchas learned the hard way
 
 - **Sign-in must start on the host it returns to.** The OAuth state cookie only goes to the host that set it; starting on `workers.dev` and landing on `clock.recurse.com` gives `state_mismatch`. That is why `redirect.js` exists.
@@ -53,16 +47,13 @@ npx wrangler types                    # after changing wrangler.jsonc or .dev.va
 - Plain `chrome --headless --screenshot` captures before p5 draws (blank circle). Use `scripts/screenshot.mjs`.
 - The proxy caches static pages, so a page can look stale after a deploy.
 - From the dev machine, the R2 S3 endpoint fails its TLS handshake for every account (cause unknown). The S3 keys are optional; the Worker uses the R2 binding.
-- Recurse OAuth redirect URIs cannot be edited after creation, so a changed public URL needs a new OAuth app.
 
 ## How the user likes to work
 
-- **Simple over clever.** They pushed back when designs and diagrams got complicated. Prefer the small, direct solution, and keep answers short and in plain language.
-- **Be honest about what is tested.** Say what ran, what did not, and what you could not check. Do not claim a deploy, test or sign-in that did not happen.
-- **Show things in Chrome:** `open -a "Google Chrome" <url>`, for example the docs preview or a screenshot.
-- **No secrets in chat, no env files.** Scripts use hidden prompts. No hardcoded account IDs in scripts (read them from `wrangler.jsonc`).
-- **Ask before outward actions** (deploy, push, deleting things) unless the user just asked for it, for example "pls deploy" or "push all changes". An automatic permission check once blocked a production deploy until the user asked explicitly.
-- The user often sends messages while a task is running. Treat them as updates to the current task.
+- Show things in Chrome: `open -a "Google Chrome" <url>`.
+- Ask before outward actions (deploy, push, deleting things) unless just asked for.
+- Messages sent while a task is running are updates to that task.
+- The user does not want secrets kept in env files; scripts use hidden prompts.
 
 ## Cloudflare account rules
 
@@ -85,32 +76,13 @@ This project lives in ONE Cloudflare account only: **recurse-round-display**, ac
 
 ## Recurse OAuth
 
-- Recurse does not allow editing redirect URIs after an app is created. Get the final URL right first.
-- The public address is `https://clock.recurse.com` (a proxy in front of the Worker), set as `BASE_URL` in `wrangler.jsonc`. Redirect URIs: `http://localhost:8787/api/v1/auth/callback/recurse` and `https://clock.recurse.com/api/v1/auth/callback/recurse` (no trailing slash). An OAuth app registered only for the workers.dev address does not work with this `BASE_URL`.
-- Local development uses the fake Recurse server (`npm run mock-rc`), so no real credentials are needed.
+- Redirect URIs can't be edited after an app is created. Details: [docs/sign-in.md](docs/sign-in.md).
+- Public address `https://clock.recurse.com` is `BASE_URL` in `wrangler.jsonc`; redirect path `/api/v1/auth/callback/recurse` (also on `http://localhost:8787`).
+- Local development uses `npm run mock-rc`; no real credentials needed.
 
-## Diagrams (Mermaid color plan)
+## Diagrams
 
-Every Mermaid diagram in the README and docs is colored by what the thing is, so the same kind of box has the same color everywhere. Light fill, darker border, always dark text (`#1f2937`), so it reads on GitHub's light and dark themes. Do not invent new colors; pick the closest role. Keep diagrams small.
-
-| Role | Fill | Border | Used for |
-| --- | --- | --- | --- |
-| `people` | `#dbeafe` | `#2563eb` | People, browsers, phones, clients; steps that ask the user something |
-| `hardware` | `#dcfce7` | `#16a34a` | Raspberry Pi, the LCD display |
-| `code` | `#ffedd5` | `#ea580c` | Our code: Worker, API, pages, face runtime; deploy steps |
-| `storage` | `#ede9fe` | `#7c3aed` | D1, R2, database and storage steps |
-| `outside` | `#fce7f3` | `#db2777` | Services we do not run: Recurse |
-| `check` | `#fef9c3` | `#ca8a04` | Checks and decisions |
-| `stop` | `#fee2e2` | `#dc2626` | Stop or error |
-| `neutral` | `#f3f4f6` | `#6b7280` | Untrusted code (the sandboxed face) or anything else |
-
-How to apply it:
-- **Flowcharts:** put a `classDef` line for each role used, then a `class ID1,ID2 role` line. Same line for every role, only the name and colors change:
-  `classDef code fill:#ffedd5,stroke:#ea580c,color:#1f2937,stroke-width:2px`
-  `class API,PAGE code`
-- **Sequence diagrams:** wrap each participant in `box rgb(r,g,b) Title` ... `end`, using the fill color as RGB (for example storage is `rgb(237,233,254)`). Add this first line so the participant boxes stay neutral: `%%{init: {'theme': 'base', 'themeVariables': {'actorBkg': '#ffffff', 'actorBorder': '#6b7280', 'actorTextColor': '#1f2937', 'actorLineColor': '#9ca3af', 'signalColor': '#374151', 'noteBkgColor': '#fef9c3', 'noteBorderColor': '#ca8a04', 'noteTextColor': '#1f2937'}}}%%`
-- **ER diagrams:** the tables are storage, so use the purple `%%{init ...}%%` line at the top of the diagram in `docs/design.md` (copy it). Do not use `classDef` in ER diagrams; GitHub may not support it.
-- After changing a diagram, render it (`npm run docs`) and look at it before committing.
+Before adding or changing a Mermaid diagram, read [docs/diagram-colors.md](docs/diagram-colors.md).
 
 ## Working in the repo
 
